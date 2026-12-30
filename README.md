@@ -26,9 +26,21 @@ If "Capture" does not start the skill, type `/` and choose it.
 
 The roll-up joins a month of notes into one file per project. It copies every word, marks notes that a newer one replaces, and lists possible duplicates. It cannot know about a note you did not attach, so compare the count with your folder.
 
+## Folders
+
+You need none to start. Make each one by hand in OneDrive when a file is ready for it, and never more than this:
+
+```
+second-brain/
+├─ notes/       one file a month
+├─ projects/    one folder per active project, with no subfolders
+└─ archive/     notes already rolled up
+```
+
+If Copilot offers a bigger plan, say no. In one test it planned 99 empty folders and no notes.
+
 ## Good to know
 
-- The skill cannot create or choose a OneDrive folder. Copilot in OneDrive, or you, can move the files.
 - It runs from Copilot Chat. The Copilot button inside OneDrive uses separate skills that cannot run scripts.
 - It blocks common password and key shapes, not all of them. Do not save secrets, health details or HR details.
 

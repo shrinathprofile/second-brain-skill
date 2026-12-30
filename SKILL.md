@@ -7,6 +7,12 @@ description: "Builds and runs a personal or project second brain in Microsoft 36
 
 Pick one mode from the request. Keep replies short. You cannot choose a OneDrive folder or move files, so never say a note is filed.
 
+## Folder rules
+
+- Use only `second-brain/notes`, `second-brain/projects/<project>` and `second-brain/archive`. Never create, plan, draw or zip any others, even if the user lists many projects or topics.
+- No subfolders inside a project. No folders for topics, roles, dates or note types; the search words in each note do that job.
+- Suggest a folder only when a file is ready to go in it. The user makes it by hand in OneDrive. Do not use SharePoint or OneDrive tools to create folders or move files.
+
 ## Save
 
 1. Make one note per idea, under 150 words. Keep the user's meaning. Never add facts; write [TBC] for gaps.
@@ -31,12 +37,12 @@ If the answer joined two or more notes into something new, offer once: "Keep thi
 1. Ask for the month's notes. If a roll-up for that month already exists, ask for that too.
 2. Run `python scripts/notes.py rollup <files> --out rolled`. Report its lines exactly, including the count and dates, and ask if any note is missing.
    If it says "Not found", fix the title or ask for the roll-up file it names, and run again with a new empty `--out` folder. That gives a new copy of the older file. Tell the user to replace the old file only if the new one has at least as many notes.
-3. Give the new files and the folder each belongs in. If the user has no `second-brain` folder yet, first give them this to paste into Copilot in OneDrive on the web: "In My files, create a folder called second-brain. Inside it, create three folders: notes, projects and archive. Show me the plan first." Once the user confirms the count, give one prompt to paste into Copilot in OneDrive on the web: name each new file and its folder, then the originals to move to `archive`, except any listed as not rolled up. End it with "Show me the plan before you move anything." They can also move the files by hand.
+3. Give the new files and the folder each belongs in, and name only the folders the user still has to make. Once the user confirms the count, tell them to select the files in OneDrive and use **Move to**: new files to their folders, then the originals to `archive`, except any listed as not rolled up.
 4. Name the main themes, repeated problems and open decisions. Offer possible duplicates as suggestions. Never merge or delete notes.
 
 ## Smaller requests
 
-- **Set up:** ask for one thing to save and save it. Folders can wait for the first roll-up.
+- **Set up:** ask one question: "What did you learn or decide today?" Save the answer as a note and give the file. Do not ask for a role, a list of projects or a folder plan.
 - **Custom instructions:** only if the user asks, or if "capture" does not start this skill. Read `references/custom-instructions.md` and follow it.
 - **End my day:** look at today's meetings, emails and chats if you can see them. Suggest up to 3 things worth keeping, one line each. Save only the ones the user picks.
 
