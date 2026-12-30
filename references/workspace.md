@@ -30,7 +30,7 @@ A Workspace was called a Notebook before late 2026. The user may still see the o
 
 They cannot use this skill. Give them this prompt to use in Copilot Chat:
 
-> Turn the text below into one project note. Do not add facts; write [TBC] for gaps. Use these lines: Title, Date, Project, Type (learning or project), What changed or was decided, Why, Next step, Who, Search words. Text: [paste]
+> Turn the text below into one project note. Do not add facts; write [TBC] for gaps. Use these lines: Title, Date, Project, Type (learning or project), What changed or was decided, Why, Blocked by, Next step, Who, Source (name and date), Search words. Text: [paste]
 
 They save the answer as a page in the Workspace. The owner saves it as a proper note at the next refresh.
 

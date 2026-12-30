@@ -4,7 +4,7 @@ Say what you learned, decided or finished. The skill saves it as a short Word no
 
 It needs Copilot Premium. It does not need Power Automate, scheduled prompts or an agent.
 
-> **Status:** the script passes its 9 tests on a normal computer. It has not been confirmed in a live Microsoft 365 organisation yet, so start with one test note.
+> **Status:** the script passes its 12 tests on a normal computer. It has not been confirmed in a live Microsoft 365 organisation yet, so start with one test note.
 
 ## Install
 
@@ -25,17 +25,17 @@ If "Capture" does not start the skill, type `/` and choose it.
 | Monthly | `Use my second-brain skill. Monthly roll-up of the attached notes.` |
 | For a team | `Use my second-brain skill. Build a project second brain for [project] that I can share in a Workspace.` |
 
-The roll-up joins a month of notes into one file per project. It copies every word, marks notes that a newer one replaces, and lists possible duplicates. It cannot know about a note you did not attach, so compare the count with your folder.
+The roll-up joins a month of notes into one file per project. It copies every word and marks notes that a newer one replaces. It cannot know about a note you did not attach, so compare the count with your folder.
 
 ## What happens in the background
 
 1. **You ask.** Nothing runs until you do.
 2. **Copilot looks** through meetings, emails, chats and files that you already have permission to open.
 3. **You choose** from up to 5 ideas, each with a source and date.
-4. **The script checks** the title, source, date, length and search words. It stops if a line looks like a password.
+4. **Copilot fills in a fixed form, and the script checks it.** Missing lines, bad dates and lines that look like a password stop the save. So does any number or date that is not written the same way in the source.
 5. **The script saves** one Word file and reads it back. It never replaces an earlier note.
 
-The script checks that a source is listed, not that the fact is true. Read each note before you keep it.
+Trust a note only if you see the line that starts with `SAVED`. The script compares numbers, dates and names with the source. It cannot judge meaning, or tell if Copilot copied the source wrongly, so attach the source file when you can and read each note before you keep it.
 
 ## For IT and leadership
 
@@ -65,14 +65,14 @@ If Copilot offers a bigger plan, say no. In one test it planned 99 empty folders
 ## Files
 
 - `SKILL.md`: what Copilot does for each request
-- `scripts/notes.py`: `save`, `rollup` and `check`
+- `scripts/notes.py`: `template`, `save`, `rollup` and `check`
 - `references/`: shared projects in a Workspace, and optional custom instructions
 - `evals/test_notes.py`: tests
 
 ## Change it
 
 ```bash
-pip install python-docx scikit-learn pypdf openpyxl
+pip install python-docx pypdf openpyxl
 python3 evals/test_notes.py
 rm -f second-brain.zip && zip -r second-brain.zip SKILL.md scripts references -x '*__pycache__*'
 ```
