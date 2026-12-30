@@ -3,7 +3,9 @@
 
   notes.py template learning                         blank form for one type of note
   notes.py save note.txt [--source meeting.docx ...]  check the filled-in form against its rules and its source, then write the Word note
-  notes.py rollup a.docx b.docx ... --out rolled     one file per project per month, newest first; marks outdated notes
+  notes.py save a.txt b.txt c.txt ...                the same for several notes; one bad note does not stop the rest
+  notes.py rollup a.docx b.docx ... --out rolled     one file per project per month (or --by year), newest first; marks outdated notes;
+                                                     also second-brain-folders.zip, with every file already in its folder
   notes.py check  a.docx b.pdf ...                   is this set ready to share in a Workspace?
 """
 import argparse
@@ -152,8 +154,23 @@ def facts(form, title, project, evidence):
 
 
 def save(a):
+    if a.source and len(a.note) > 1:
+        sys.exit("Use --source with one note at a time, so each note is checked against its own source.")
+    Path(a.out).mkdir(parents=True, exist_ok=True)
+    bad = 0
+    for note in a.note:
+        try:
+            save_one(note, a)
+        except (SystemExit, OSError, ValueError) as e:  # one bad note must not stop the rest
+            print(f"{Path(note).name}: {e}")
+            bad += 1
+    if bad:
+        sys.exit(f"{len(a.note) - bad} saved, {bad} not saved. Correct and run save again for only the ones not saved.")
+
+
+def save_one(note, a):
     # control characters are not allowed in a Word file
-    lines = re.sub(r"[\x00-\x08\x0b-\x1f]", " ", Path(a.note).read_text(encoding="utf-8-sig")).splitlines()
+    lines = re.sub(r"[\x00-\x08\x0b-\x1f]", " ", Path(note).read_text(encoding="utf-8-sig")).splitlines()
     kind = next((x[5:].strip().lower() for x in lines if x.lower().startswith("type:")), "")
     if kind not in TYPES:
         sys.exit(f"Note not saved. Fix this first:\n- Type: use one of {', '.join(TYPES)}. Start from: notes.py template <type>")
@@ -265,14 +282,15 @@ def mark(notes):
                     e["lines"] = [line, *e["lines"]]
                     report.append(f'Marked Outdated: "{e["title"]}" ({day}). See "{new["title"]}" ({new["date"]}).')
             if not old:
-                report.append(f'Not found, so not marked: "{title}" ({day}). Check the title, or attach the {day[:7]} roll-up file too.')
+                report.append(f'Not found, so not marked: "{title}" ({day}). Check the title, or attach the roll-up file that covers {day[:7]} too.')
     return report
 
 
 def rollup(a):
     entries, skipped = read_all(a.files)
     skipped += [f"{e['file']} (not a second-brain note)" for e in entries if e["type"] not in TYPES]
-    skipped += [f"{e['file']} (brief, keep it as its own file)" for e in entries if e["type"] == "brief"]
+    paths = {Path(f).name: f for f in a.files}
+    briefs = {f"{folder(e['project'])}/{e['file']}": paths[e["file"]] for e in entries if e["type"] == "brief"}
     entries = [e for e in entries if e["type"] in TYPES and e["type"] != "brief"]
     if not entries:
         sys.exit(f"Nothing to roll up. Skipped: {', '.join(skipped)}")
@@ -281,7 +299,7 @@ def rollup(a):
     groups = {}
     for e in sorted(unique.values(), key=key, reverse=True):  # newest first: Copilot favours the start of a file
         name = e["project"] if e["project"] != "general" else "notes"
-        parts = groups.setdefault((name, e["date"][:7], folder(e["project"])), [[]])
+        parts = groups.setdefault((name, e["date"][:4 if a.by == "year" else 7], folder(e["project"])), [[]])
         size = lambda x: len(" ".join([*key(x), *x["lines"][:sum(bool(MARK.fullmatch(y)) for y in x["lines"])]])) + 60
         if parts[-1] and sum(map(size, parts[-1])) + size(e) > MAX_CHARS:
             parts.append([])
@@ -290,7 +308,8 @@ def rollup(a):
     out.mkdir(parents=True, exist_ok=True)
     plan = [(out / f"{n}-{m}{f'-part{i}' if i > 1 else ''}.docx", n, m, where, part)
             for (n, m, where), parts in groups.items() for i, part in enumerate(parts, 1)]
-    clash = [p.name for p, *_ in plan if p.exists()]
+    pack = out / "second-brain-folders.zip"
+    clash = [p.name for p in (pack, *(x[0] for x in plan)) if p.exists()]
     if clash:
         sys.exit(f"Already there, not replaced: {', '.join(clash)}. Use an empty --out folder.")
     for path, name, month, where, part in plan:
@@ -302,6 +321,15 @@ def rollup(a):
     full = lambda e: (key(e), *e["lines"])
     if {full(e) for p, *_ in plan for e in read(p)} != set(map(full, unique.values())):  # read back before anyone archives the originals
         sys.exit("Roll-up check failed: a note did not copy. Keep the originals.")
+    inside = {**{f"{where}/{path.name}": path for path, _, _, where, _ in plan}, **briefs}
+    with zipfile.ZipFile(pack, "w", zipfile.ZIP_DEFLATED) as z:
+        for d in ("notes", "projects", "archive"):  # the only three folders, so nobody has to make them
+            z.writestr(f"second-brain/{d}/", "")
+        for name, path in inside.items():
+            z.write(path, f"second-brain/{name}")
+    with zipfile.ZipFile(pack) as z:
+        if any(z.read(f"second-brain/{name}") != Path(path).read_bytes() for name, path in inside.items()):
+            sys.exit("The zip did not save correctly. Use the separate Word files.")
     days = sorted(e["date"] for e in unique.values())
     print(f"{len(entries)} attached notes read, dated {days[0]} to {days[-1]}. {len(entries) - len(unique)} exact repeats dropped.")
     print(f"Checked: all {len(unique)} are in the new files. A note you did not attach is not, so compare the count with your folder.")
@@ -309,6 +337,9 @@ def rollup(a):
         print(f"{path.name}: {len(part)} notes. Belongs in {where}.")
     for x in marks:
         print(x)
+    print(f"ZIP {pack.name}: {len(inside)} files, already in their folders:")
+    for name in sorted(inside):
+        print(f"  second-brain/{name}")
     if skipped:
         print("Not rolled up, keep the original: " + ", ".join(skipped))
 
@@ -383,13 +414,14 @@ def main():
     t.add_argument("type", choices=TYPES)
     t.set_defaults(run=template)
     s = sub.add_parser("save")
-    s.add_argument("note")
+    s.add_argument("note", nargs="+")
     s.add_argument("--source", nargs="+")
     s.add_argument("--out", default=".")
     s.set_defaults(run=save)
     m = sub.add_parser("rollup")
     m.add_argument("files", nargs="+")
     m.add_argument("--out", default="rolled")
+    m.add_argument("--by", choices=("month", "year"), default="month")  # year: a long setup would leave many one-note files
     m.set_defaults(run=rollup)
     c = sub.add_parser("check")
     c.add_argument("files", nargs="+")

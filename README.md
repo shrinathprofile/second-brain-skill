@@ -4,14 +4,15 @@ Say what you learned, decided or finished. The skill saves it as a short Word no
 
 It needs Copilot Premium. It does not need Power Automate, scheduled prompts or an agent.
 
-> **Status:** the script passes its 12 tests on a normal computer. It has not been confirmed in a live Microsoft 365 organisation yet, so start with one test note.
+> **Status:** the script passes its 14 tests on a normal computer. It has not been confirmed in a live Microsoft 365 organisation yet, so start with a 30-day setup.
 
 ## Install
 
 1. Download [`second-brain.zip`](https://github.com/shrinathprofile/second-brain-skill/raw/main/second-brain.zip). Do not use GitHub's **Code > Download ZIP**, because Copilot needs `SKILL.md` at the top of the zip.
 2. In Copilot, open **Plugins**, choose **Add**, then **Upload**, and pick the zip.
-3. In a new chat, type `Capture:` and one thing you learned today. Open the Word file to check it is there.
-4. The next day, open a new chat and ask what your notes say about it.
+3. In a new chat, send the **Set up** prompt below. Choose which notes to keep.
+4. Download `second-brain-folders.zip`, extract it, and drag the `second-brain` folder into OneDrive. This is not the zip you installed.
+5. The next day, open a new chat and ask what your notes say about it.
 
 If "Capture" does not start the skill, type `/` and choose it.
 
@@ -19,6 +20,7 @@ If "Capture" does not start the skill, type `/` and choose it.
 
 | When | Say |
 | --- | --- |
+| Once, at the start | `Use my second-brain skill. Set up my second brain from my work. Go back [30 days, 6 months or all time]. Suggest my projects and the notes worth keeping, let me choose, then give me the zip.` |
 | Any time | `Capture: [what you learned, decided or finished]. Project: [name, or general].` |
 | To catch up | `Use my second-brain skill. Build notes from my work on [project] from the last [2 weeks]. List up to 5 decisions or lessons with their source and date, then let me choose which to keep.` |
 | Before a meeting or task | `Use my second-brain skill. What do my notes say about [topic]?` |
@@ -31,9 +33,9 @@ The roll-up joins a month of notes into one file per project. It copies every wo
 
 1. **You ask.** Nothing runs until you do.
 2. **Copilot looks** through meetings, emails, chats and files that you already have permission to open.
-3. **You choose** from up to 5 ideas, each with a source and date.
+3. **You choose** from a list of ideas, each with a source and date.
 4. **Copilot fills in a fixed form, and the script checks it.** Missing lines, bad dates and lines that look like a password stop the save. So does any number or date that is not written the same way in the source.
-5. **The script saves** one Word file and reads it back. It never replaces an earlier note.
+5. **The script saves** each Word file and reads it back. At setup and roll-up, it also puts them in one zip. It never replaces an earlier note.
 
 Trust a note only if you see the line that starts with `SAVED`. The script compares numbers, dates and names with the source. It cannot judge meaning, or tell if Copilot copied the source wrongly, so attach the source file when you can and read each note before you keep it.
 
@@ -46,11 +48,11 @@ Trust a note only if you see the line that starts with `SAVED`. The script compa
 
 ## Folders
 
-You need none to start. Make each one by hand in OneDrive when a file is ready for it, and never more than this:
+The zip from setup has these folders, with your files inside. There are never more than this:
 
 ```
 second-brain/
-├─ notes/       one file a month
+├─ notes/       learnings and prompts, one file a month
 ├─ projects/    one folder per active project, with no subfolders
 └─ archive/     notes already rolled up
 ```
@@ -59,6 +61,8 @@ If Copilot offers a bigger plan, say no. In one test it planned 99 empty folders
 
 ## Good to know
 
+- Setup will not find everything, even with "all time". Copilot can only find what still exists and what you can open. Start with 30 days.
+- A 6-month or all-time setup makes one file a year for each project. If OneDrive says a file already exists, choose **Keep both**.
 - It runs from Copilot Chat. The Copilot button inside OneDrive uses separate skills that cannot run scripts.
 - It blocks common password and key shapes, not all of them. Do not save secrets, health details or HR details.
 

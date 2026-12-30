@@ -1,5 +1,5 @@
 """No LLM, no network. Run: python3 evals/test_notes.py"""
-import subprocess, sys, tempfile, unittest
+import subprocess, sys, tempfile, unittest, zipfile
 from pathlib import Path
 from docx import Document
 from openpyxl import Workbook
@@ -55,6 +55,28 @@ class T(unittest.TestCase):
         self.assertIn("[TBC] gaps", self.put(good.replace("Me, 2026-12-01", "[TBC]"))[1])
         self.assertIn("email address", self.put(good.replace("cheaper", "from jo@example.com"))[1])
 
+    def test_setup_gives_one_zip_with_every_file_in_its_folder(self):
+        forms = {"n1": self.form("project", Title="Contoso supplies badges", Project="Office move", Why="Cheaper.", Date="2026-12-09"),
+                 "n2": self.form("project", Title="Launch needs testing", Project="Website", Why="Two bugs."),
+                 "n3": self.form("learning", Title="Split long topics", What_I_learned="Short topics work."),
+                 "n4": self.form("learning", Title="Invented cost figure", What_I_learned="It cost $900."),
+                 "b1": self.form("brief", Title="Office move brief", Project="Office move", Goal="Move offices."),
+                 "b2": self.form("brief", Title="Website brief", Project="Website", Goal="New site.")}
+        for n, text in forms.items(): (self.d / f"{n}.txt").write_text(text)
+        code, out = run("save", *(self.d / f"{n}.txt" for n in forms), self.d / "gone.txt", "--out", self.d / "saved")
+        self.assertNotEqual(code, 0); self.assertEqual(out.count("SAVED"), 5)
+        for want in ("n4.txt: Note not saved", '"900"', "gone.txt:", "5 saved, 2 not saved"): self.assertIn(want, out)
+        self.assertIn("one note at a time", run("save", self.d / "n1.txt", self.d / "n2.txt", "--source", self.d / "x.docx")[1])
+        code, out = run("rollup", *(self.d / "saved").glob("*.docx"), "--out", self.d / "r")
+        self.assertEqual(code, 0, out); self.assertIn("second-brain-folders.zip: 5 files", out)
+        with zipfile.ZipFile(self.d / "r/second-brain-folders.zip") as z:
+            z.extractall(self.d / "x"); names = {n for n in z.namelist() if not n.endswith("/")}
+        root = "second-brain/"
+        self.assertEqual(names, {root + "notes/notes-2026-12.docx", root + "projects/office-move/office-move-2026-12.docx", root + "projects/website/website-2026-12.docx",
+                                 root + "projects/office-move/2026-12-30-brief-office-move-brief.docx", root + "projects/website/2026-12-30-brief-website-brief.docx"})
+        self.assertEqual(sorted(p.name for p in (self.d / "x/second-brain").iterdir()), ["archive", "notes", "projects"])
+        self.assertIn("Contoso supplies badges", [p.text for p in Document(self.d / "x/second-brain/projects/office-move/office-move-2026-12.docx").paragraphs])
+
     def test_a_saved_prompt_keeps_its_own_labels(self):
         out = self.put(self.form("prompt", Prompt="Write a note.\nTitle: [x]\nDate: [y] 99\n" + "word " * 300))
         self.assertEqual(out[0], 0, out[1])
@@ -100,7 +122,7 @@ class T(unittest.TestCase):
         self.assertEqual(code, 0, out)
         for want in ("7 attached notes read, dated 2026-11-30 to 2026-12-30. 1 exact repeats", "all 6 are in", "did not attach",
                      "hr-agent-2026-12.docx: 2 notes. Belongs in projects/hr-agent.", "hr-agent-2026-11.docx: 1 notes",
-                     "notes-2026-12.docx: 3 notes. Belongs in notes.", "(brief, keep", "bad.docx"):
+                     "notes-2026-12.docx: 3 notes. Belongs in notes.", "second-brain/projects/hr-agent/2026-12-30-brief-hr-agent-brief.docx", "bad.docx"):
             self.assertIn(want, out)
         text = [p.text for p in Document(self.d / "r1/hr-agent-2026-12.docx").paragraphs]
         self.assertLess(text.index("Office status 2026-12-09"), text.index("Office status 2026-12-01"))
@@ -115,7 +137,7 @@ class T(unittest.TestCase):
         self.save("project", "Launch moves to June", "Late supplier.", day="2026-12-20", Replaces="launch in may (2026-12-01)")
         self.save("project", "Budget may be 8k", "Agreed.", day="2026-12-21", Replaces="Lost note (2026-11-01)")
         out = run("rollup", *self.d.glob("*.docx"), "--out", self.d / "r1")[1]
-        for want in ('Marked Outdated: "Launch in May"', 'Not found, so not marked: "Lost note" (2026-11-01). Check the title, or attach the 2026-11 roll-up', "all 4 are in"):
+        for want in ('Marked Outdated: "Launch in May"', 'Not found, so not marked: "Lost note" (2026-11-01). Check the title, or attach the roll-up file that covers 2026-11', "all 4 are in"):
             self.assertIn(want, out)
         text = [p.text for p in Document(self.d / "r1/notes-2026-12.docx").paragraphs]
         mark = 'Status: Outdated. See "Launch moves to June" (2026-12-20).'
@@ -140,6 +162,14 @@ class T(unittest.TestCase):
         for i in range(5): self.save("learning", f"Long body {i}", "x" * 10000)
         out = run("rollup", *self.d.glob("*.docx"), "--out", self.d / "r")[1]
         self.assertIn("notes-2026-12.docx: 3 notes", out); self.assertIn("notes-2026-12-part2.docx: 2 notes", out)
+
+    def test_a_long_setup_gives_one_file_a_year(self):
+        for day in ("2025-03-04", "2025-11-20", "2026-07-01", "2026-12-09"): self.save("project", f"Badge step {day}", "Done.", "web", day)
+        files = list(self.d.glob("*.docx"))
+        out = run("rollup", *files, "--out", self.d / "y", "--by", "year")[1]
+        for want in ("web-2025.docx: 2 notes", "web-2026.docx: 2 notes", "all 4 are in", "second-brain/projects/web/web-2025.docx"): self.assertIn(want, out)
+        out = run("rollup", *(self.d / "y").glob("*.docx"), "--out", self.d / "m")[1]  # nothing is lost going back to months
+        self.assertIn("all 4 are in", out); self.assertIn("web-2025-03.docx: 1 notes", out)
 
     def test_rollup_one_note(self):
         self.save("learning", "Only one", "Only note")
