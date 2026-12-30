@@ -4,7 +4,7 @@ Say what you learned, decided or finished. The skill saves it as a short Word no
 
 It needs Copilot Premium. It does not need Power Automate, scheduled prompts or an agent.
 
-> **Status:** the script passes its 8 tests on a normal computer. It has not been confirmed in a live Microsoft 365 organisation yet, so start with one test note.
+> **Status:** the script passes its 9 tests on a normal computer. It has not been confirmed in a live Microsoft 365 organisation yet, so start with one test note.
 
 ## Install
 
@@ -20,11 +20,29 @@ If "Capture" does not start the skill, type `/` and choose it.
 | When | Say |
 | --- | --- |
 | Any time | `Capture: [what you learned, decided or finished]. Project: [name, or general].` |
+| To catch up | `Use my second-brain skill. Build notes from my work on [project] from the last [2 weeks]. List up to 5 decisions or lessons with their source and date, then let me choose which to keep.` |
 | Before a meeting or task | `Use my second-brain skill. What do my notes say about [topic]?` |
 | Monthly | `Use my second-brain skill. Monthly roll-up of the attached notes.` |
 | For a team | `Use my second-brain skill. Build a project second brain for [project] that I can share in a Workspace.` |
 
 The roll-up joins a month of notes into one file per project. It copies every word, marks notes that a newer one replaces, and lists possible duplicates. It cannot know about a note you did not attach, so compare the count with your folder.
+
+## What happens in the background
+
+1. **You ask.** Nothing runs until you do.
+2. **Copilot looks** through meetings, emails, chats and files that you already have permission to open.
+3. **You choose** from up to 5 ideas, each with a source and date.
+4. **The script checks** the title, source, date, length and search words. It stops if a line looks like a password.
+5. **The script saves** one Word file and reads it back. It never replaces an earlier note.
+
+The script checks that a source is listed, not that the fact is true. Read each note before you keep it.
+
+## For IT and leadership
+
+- **Access:** Copilot shows each person [only what they can already view](https://learn.microsoft.com/copilot/plan/microsoft-365-copilot-privacy). Microsoft says prompts, responses and work data do not train its foundation models.
+- **Storage:** the skill is kept [inside your organisation's Microsoft 365 storage](https://learn.microsoft.com/plugins/build-copilot-chat-skills). It does not work where Purview Information Barriers are used.
+- **Review:** all the code is in `scripts/notes.py`. It makes no network calls.
+- **Rollout:** prove it with one person, pilot it with five, then ask IT to package it as a plugin and [install it for chosen groups](https://learn.microsoft.com/microsoft-agent-365/admin/manage-plugins-skills-mcp-servers). It is not packaged as a plugin yet.
 
 ## Folders
 

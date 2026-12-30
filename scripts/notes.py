@@ -40,6 +40,27 @@ def write_entry(doc, e, level):
         doc.add_paragraph(line)
 
 
+GENERIC = set("a an the of for from in on and my our meeting meetings note notes update updates summary weekly daily project misc general".split())
+
+
+def problems(kind, title, lines):
+    """Rules that make a note findable later. It cannot tell whether a fact or source is true."""
+    out = []
+    if sum(w not in GENERIC for w in re.findall(r"[^\W\d_]+", title.lower())) < 2:
+        out.append("The title is too general. Say what the note is about.")
+    find = lambda label: next((x[len(label):].strip() for x in lines if x.lower().startswith(label)), "")
+    if not 3 <= len([w for w in find("search words:").split(",") if w.strip()]) <= 6:
+        out.append("Add a 'Search words:' line with 3 to 6 words, separated by commas.")
+    if kind in ("learning", "project"):
+        source = find("source:")
+        if "[TBC]" not in source and not re.search(r"\w.*\b\d{4}-\d\d-\d\d\b", source):
+            out.append("Add a 'Source:' line with a name and a date (YYYY-MM-DD), or [TBC] if it is not known.")
+        words = sum(len(x.split()) for x in lines if not x.lower().startswith(("source:", "search words:")))
+        if words > 150:
+            out.append(f"The note has {words} words. Keep it to 150, or split it into one idea per note.")
+    return out
+
+
 def save(a):
     # control characters are not allowed in a Word file
     body = re.sub(r"[\x00-\x08\x0b-\x1f]", " ", Path(a.body).read_text(encoding="utf-8")).strip()
@@ -49,6 +70,10 @@ def save(a):
     for n, line in enumerate([title, a.project, *body.splitlines()]):
         if SECRET.search(line):
             sys.exit(f"Looks like a secret in {['the title', 'the project'][n] if n < 2 else f'line {n - 1}'}. Note not saved.")
+    lines = [x.strip() for x in body.splitlines() if x.strip()]
+    fix = problems(a.type, title, lines)
+    if fix:
+        sys.exit("Note not saved. Fix this first:\n- " + "\n- ".join(fix))
     day = date.fromisoformat(a.date) if a.date else date.today()
     project = slug(a.project, "general")  # "HR Agent" and "hr-agent" are the same project
     base = f"{day}-{a.type}-{slug(title)}"
@@ -57,9 +82,13 @@ def save(a):
         path, n = Path(a.out) / f"{base}-{n}.docx", n + 1
     doc = Document()
     write_entry(doc, {"title": title, "date": day, "type": a.type, "project": project,
-                      "lines": [x.strip() for x in body.splitlines() if x.strip()]}, 1)
+                      "lines": lines}, 1)
     doc.save(path)
-    print(f"Created {path.name}. " + (f"Belongs in {folder(project)}." if a.type == "brief"
+    if [e["lines"] for e in read(path)] != [lines]:
+        sys.exit(f"{path.name} did not save correctly. Do not use it.")
+    if any("[TBC]" in x for x in lines):
+        print("This note has [TBC] gaps for the user to fill.")
+    print(f"Created and checked {path.name}. " + (f"Belongs in {folder(project)}." if a.type == "brief"
                                        else "Leave it where Copilot saved it until the monthly roll-up."))
 
 

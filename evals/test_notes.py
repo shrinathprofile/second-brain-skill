@@ -16,7 +16,8 @@ class T(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); self.d = Path(t.name)
 
-    def save(self, kind, title, body, project="general", day="2026-12-30"):
+    def save(self, kind, title, body, project="general", day="2026-12-30", raw=False):
+        if raw is False: body += f"\nSource: Me, {day}\nSearch words: a, b, c"
         (self.d / "b.txt").write_text(body)
         return run("save", "--type", kind, "--title", title, "--project", project, "--body", self.d / "b.txt", "--date", day, "--out", self.d)
 
@@ -24,6 +25,18 @@ class T(unittest.TestCase):
         self.assertIn("Leave it where", self.save("learning", "Token limit!", "What I learned: x")[1]); self.save("learning", "Token limit!", "y")
         self.assertEqual(sorted(p.name for p in self.d.glob("*.docx")),
                          ["2026-12-30-learning-token-limit-2.docx", "2026-12-30-learning-token-limit.docx"])
+
+    def test_save_checks_what_makes_a_note_findable(self):
+        good = "What I learned: x\nSource: Project meeting, 2026-12-09\nSearch words: badge, door, card"
+        save = lambda title, body, kind="learning": self.save(kind, title, body, raw=True)
+        for title, body, want in (("Meeting notes 12 December", good, "too general"), ("Badge order", good.replace(", 2026-12-09", ""), "'Source:'"),
+                                  ("Badge order", good.replace(", door, card", ""), "3 to 6"), ("Badge order", good + "\n" + "word " * 160, "164 words")):
+            code, out = save(title, body)
+            self.assertNotEqual(code, 0, want); self.assertIn(want, out)
+        self.assertEqual(list(self.d.glob("*.docx")), [])
+        self.assertIn("Created and checked", save("Badge order", good)[1])
+        self.assertIn("[TBC] gaps", save("Badge order", good.replace("Project meeting, 2026-12-09", "[TBC]"))[1])
+        self.assertEqual(save("Long prompt text", "Prompt: " + "word " * 300 + "\nSearch words: a, b, c", "prompt")[0], 0)
 
     def test_secret_blocked_but_normal_words_allowed(self):
         code, out = self.save("learning", "Conn", "Cause: x\nclient_secret = abc123456789")
@@ -35,7 +48,7 @@ class T(unittest.TestCase):
         self.save("learning", "HR agent ignored rules", "Agent ignored rules because instructions passed the character limit. Moved detail into a skill file.")
         self.save("prompt", "Ticket sorting prompt", "Sort helpdesk tickets into access, hardware and software categories.")
         for day, name in (("2026-12-01", "HR Agent"), ("2026-12-09", "hr-agent"), ("2026-11-30", "hr agent")):
-            self.save("project", f"Update {day}", f"Status on {day}", name, day)
+            self.save("project", f"Office status {day}", f"Status on {day}", name, day)
         self.save("brief", "HR agent brief", "Goal: answer HR questions", "HR agent")
         (self.d / "bad.docx").write_text("not a word file")
         files = sorted(self.d.glob("*.docx"))
@@ -48,7 +61,7 @@ class T(unittest.TestCase):
             self.assertIn(want, out)
         self.assertEqual(out.count("Possible duplicate:"), 1); self.assertIn("HR agent ignored rules", out)
         text = [p.text for p in Document(self.d / "r1/hr-agent-2026-12.docx").paragraphs]
-        self.assertLess(text.index("Update 2026-12-09"), text.index("Update 2026-12-01"))
+        self.assertLess(text.index("Office status 2026-12-09"), text.index("Office status 2026-12-01"))
         out = run("rollup", *(self.d / "r1").glob("*.docx"), *files, "--out", self.d / "r2")[1]
         self.assertIn("all 6 are in", out)  # adding to an existing monthly file changes nothing
         self.assertIn("not replaced", run("rollup", *files, "--out", self.d / "r2")[1])
@@ -82,12 +95,12 @@ class T(unittest.TestCase):
         self.assertIn("Marked Outdated", out); self.assertIn("web-2026-12.docx: 2 notes", out)
 
     def test_rollup_splits_long_files(self):
-        for i in range(5): self.save("learning", f"Long {i}", "x" * 10000)
+        for i in range(5): self.save("learning", f"Long body {i}", "x" * 10000)
         out = run("rollup", *self.d.glob("*.docx"), "--out", self.d / "r")[1]
         self.assertIn("notes-2026-12.docx: 3 notes", out); self.assertIn("notes-2026-12-part2.docx: 2 notes", out)
 
     def test_rollup_one_note(self):
-        self.save("learning", "One", "Only note")
+        self.save("learning", "Only one", "Only note")
         self.assertIn("all 1 are in", run("rollup", *self.d.glob("*.docx"), "--out", self.d / "r")[1])
 
     def test_check(self):
