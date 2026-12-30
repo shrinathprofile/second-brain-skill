@@ -20,7 +20,7 @@ If "Capture" does not start the skill, type `/` and choose it.
 
 | When | Say |
 | --- | --- |
-| Once, at the start | `Use my second-brain skill. Set up my second brain from my work. Go back [30 days, 6 months or all time]. Suggest my projects and the notes worth keeping, let me choose, then give me the zip.` |
+| Once, at the start | `Use my second-brain skill. Set up my second brain from my work. Go back [30 days, 6 months or all time]. List all my projects and the notes worth keeping, let me choose, then give me the zip.` |
 | Any time | `Capture: [what you learned, decided or finished]. Project: [name, or general].` |
 | To catch up | `Use my second-brain skill. Build notes from my work on [project] from the last [2 weeks]. List up to 5 decisions or lessons with their source and date, then let me choose which to keep.` |
 | Before a meeting or task | `Use my second-brain skill. What do my notes say about [topic]?` |
@@ -53,7 +53,7 @@ The zip from setup has these folders, with your files inside. There are never mo
 ```
 second-brain/
 ├─ notes/       learnings and prompts, one file a month
-├─ projects/    one folder per active project, with no subfolders
+├─ projects/    one folder per project with a saved note, no subfolders
 └─ archive/     notes already rolled up
 ```
 
@@ -62,6 +62,7 @@ If Copilot offers a bigger plan, say no. In one test it planned 99 empty folders
 ## Good to know
 
 - Setup will not find everything, even with "all time". Copilot can only find what still exists and what you can open. Start with 30 days.
+- Setup covers all your projects, a few at a time. A project gets a folder only if you keep a note for it. If Copilot stops partway, ask for the zip of what is saved so far, then do the rest in a new chat.
 - A 6-month or all-time setup makes one file a year for each project. If OneDrive says a file already exists, choose **Keep both**.
 - It runs from Copilot Chat. The Copilot button inside OneDrive uses separate skills that cannot run scripts.
 - It blocks common password and key shapes, not all of them. Do not save secrets, health details or HR details.
